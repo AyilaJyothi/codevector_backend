@@ -6,12 +6,29 @@ const pool = require("./db/db");
 const productRoutes = require("./routes/productRoutes");
 const app = express();
 
-app.use(
-  cors({
-    origin: "http://localhost:5173",
-    credentials: true,
-  })
-);
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:4173",
+  "https://codevector-frontend-dbg9.onrender.com",
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
+function corsOrigin(origin, callback) {
+  // Allow server-to-server / curl requests with no Origin header
+  if (!origin) return callback(null, true);
+
+  const isAllowed =
+    allowedOrigins.includes(origin) || origin.endsWith(".onrender.com");
+
+  if (isAllowed) {
+    // Must echo the exact request origin (required when credentials: true)
+    return callback(null, origin);
+  }
+
+  callback(new Error(`CORS blocked for origin: ${origin}`));
+}
+
+app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use(express.json());
 app.use("/products", productRoutes);
 
